@@ -5,11 +5,24 @@ using Helpdesk.Infrastructure.Repositories;
 using Helpdesk.Application.Services;
 using FluentValidation;
 using Helpdesk.Application.Security;
+using Helpdesk.Application.Settings;
 using Helpdesk.Infrastructure.Security;
 using Helpdesk.Application.Validators.User;
 using Helpdesk.API.Middleware;
+using DotNetEnv;
 
 var builder = WebApplication.CreateBuilder(args);
+
+DotNetEnv.Env.Load(
+    Path.Combine(builder.Environment.ContentRootPath, ".env")
+);
+
+builder.Configuration.AddEnvironmentVariables();
+
+builder.Services.Configure<JwtSettings>(
+    builder.Configuration.GetSection("Jwt"));
+
+builder.Services.AddScoped<IJwtTokenGenerator, JwtTokenGenerator>();
 
 builder.Services.AddControllers();
 
@@ -33,6 +46,7 @@ builder.Services.AddScoped<IPasswordHasher, PasswordHasher>();
 builder.Services.AddOpenApi();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
+
 
 var app = builder.Build();
 

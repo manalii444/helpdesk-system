@@ -9,4 +9,6 @@ public interface IUserService
     Task<UserResponseDto?> GetByIdAsync(int id);
 
     Task<IEnumerable<UserResponseDto>> GetAllAsync();
+
+    Task<LoginResponseDto> LoginAsync(LoginRequestDto request);
 }

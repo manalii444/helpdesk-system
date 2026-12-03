@@ -11,15 +11,18 @@ public class UserService : IUserService
     private readonly IUserRepository _userRepository;
     private readonly IPasswordHasher _passwordHasher;
     private readonly IRoleRepository _roleRepository;
+    private readonly IJwtTokenGenerator _jwtTokenGenerator;
 
     public UserService(
     IUserRepository userRepository,
     IPasswordHasher passwordHasher,
-    IRoleRepository roleRepository)
+    IRoleRepository roleRepository,
+    IJwtTokenGenerator jwtTokenGenerator)
     {
         _userRepository = userRepository;
         _passwordHasher = passwordHasher;
         _roleRepository = roleRepository;
+        _jwtTokenGenerator = jwtTokenGenerator;
     }
 
     public async Task<UserResponseDto> RegisterAsync(RegisterUserDto request)
@@ -56,6 +59,43 @@ public class UserService : IUserService
             Role = customerRole.Name
         };
     }
+
+
+
+    public async Task<LoginResponseDto> LoginAsync(LoginRequestDto request)
+    {
+        var user = await _userRepository.GetByEmailAsync(request.Email);
+
+        if (user == null)
+        {
+            throw new UnauthorizedAccessException(
+                "Invalid email or password.");
+        }
+
+        var isPasswordValid = _passwordHasher.VerifyPassword(
+            user.PasswordHash,
+            request.Password
+        );
+
+        if (!isPasswordValid)
+        {
+            throw new UnauthorizedAccessException(
+                "Invalid email or password.");
+        }
+
+        var token = _jwtTokenGenerator.GenerateToken(user);
+
+        return new LoginResponseDto
+        {
+            Id = user.Id,
+            FullName = user.FullName,
+            Email = user.Email,
+            Role = user.Role.Name,
+            Token = token
+        };
+    }
+
+
 
     public async Task<UserResponseDto?> GetByIdAsync(int id)
     {

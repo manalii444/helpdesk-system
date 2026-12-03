@@ -11,13 +11,16 @@ public class UsersController : ControllerBase
 {
     private readonly IUserService _userService;
     private readonly IValidator<RegisterUserDto> _registerValidator;
+    private readonly IValidator<LoginRequestDto> _loginValidator;
 
     public UsersController(
     IUserService userService,
-    IValidator<RegisterUserDto> registerValidator)
+    IValidator<RegisterUserDto> registerValidator,
+    IValidator<LoginRequestDto> loginValidator)
     {
         _userService = userService;
         _registerValidator = registerValidator;
+        _loginValidator = loginValidator;
     }
 
     [HttpPost("register")]
@@ -46,6 +49,31 @@ public class UsersController : ControllerBase
             result
         );
     }
+
+
+    [HttpPost("login")]
+    public async Task<IActionResult> Login(LoginRequestDto request)
+    {
+        var validationResult = await _loginValidator.ValidateAsync(request);
+
+        if (!validationResult.IsValid)
+        {
+            return BadRequest(new
+            {
+                message = "Validation failed.",
+                errors = validationResult.Errors.Select(e => new
+                {
+                    field = e.PropertyName,
+                    error = e.ErrorMessage
+                })
+            });
+        }
+
+        var result = await _userService.LoginAsync(request);
+
+        return Ok(result);
+    }
+
 
     [HttpGet("{id}")]
     public async Task<IActionResult> GetById(int id)
