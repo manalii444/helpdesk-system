@@ -2,6 +2,7 @@ using Helpdesk.Application.Interfaces;
 using Microsoft.AspNetCore.Mvc;
 using Helpdesk.Application.DTOs.User;
 using FluentValidation;
+using Microsoft.AspNetCore.Authorization;
 
 namespace Helpdesk.API.Controllers;
 
@@ -74,7 +75,7 @@ public class UsersController : ControllerBase
         return Ok(result);
     }
 
-
+    [Authorize(Roles = "Manager,Admin")]
     [HttpGet("{id}")]
     public async Task<IActionResult> GetById(int id)
     {
@@ -88,6 +89,7 @@ public class UsersController : ControllerBase
         return Ok(user);
     }
 
+    [Authorize(Roles = "Manager,Admin")]
     [HttpGet]
     public async Task<IActionResult> GetAll()
     {
