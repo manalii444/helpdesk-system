@@ -36,6 +36,48 @@ public class GlobalExceptionMiddleware
                 })
             );
         }
+        catch (UnauthorizedAccessException ex)
+        {
+            context.Response.StatusCode =
+                (int)HttpStatusCode.Forbidden;
+
+            context.Response.ContentType = "application/json";
+
+            await context.Response.WriteAsync(
+                JsonSerializer.Serialize(new
+                {
+                    message = ex.Message
+                })
+            );
+        }
+        catch (KeyNotFoundException ex)
+        {
+            context.Response.StatusCode =
+                (int)HttpStatusCode.NotFound;
+
+            context.Response.ContentType = "application/json";
+
+            await context.Response.WriteAsync(
+                JsonSerializer.Serialize(new
+                {
+                    message = ex.Message
+                })
+            );
+        }
+        catch (ArgumentException ex)
+        {
+            context.Response.StatusCode =
+                (int)HttpStatusCode.BadRequest;
+
+            context.Response.ContentType = "application/json";
+
+            await context.Response.WriteAsync(
+                JsonSerializer.Serialize(new
+                {
+                    message = ex.Message
+                })
+            );
+        }
         catch (Exception ex)
         {
             _logger.LogError(ex, "An unexpected error occurred.");
