@@ -67,10 +67,13 @@ builder.Services.AddScoped<IRoleRepository, RoleRepository>();
 builder.Services.AddScoped<IUserRepository, UserRepository>();
 builder.Services.AddScoped<ITicketRepository, TicketRepository>();
 builder.Services.AddScoped<ICategoryRepository, CategoryRepository>();
-builder.Services.AddScoped<ITicketService, TicketService>();
+builder.Services.AddScoped<ITicketCommentRepository, TicketCommentRepository>();
 
+builder.Services.AddScoped<ITicketService, TicketService>();
 builder.Services.AddScoped<IRoleService, RoleService>();
 builder.Services.AddScoped<IUserService, UserService>();
+builder.Services.AddScoped<ITicketCommentService, TicketCommentService>();
+
 
 builder.Services.AddScoped<IPasswordHasher, PasswordHasher>();
 

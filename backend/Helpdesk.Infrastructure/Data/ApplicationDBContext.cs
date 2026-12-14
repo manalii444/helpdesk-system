@@ -19,6 +19,8 @@ public class ApplicationDbContext : DbContext
 
     public DbSet<Category> Categories { get; set; }
 
+    public DbSet<TicketComment> TicketComments { get; set; }
+
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -142,6 +144,30 @@ public class ApplicationDbContext : DbContext
             .WithMany()
             .HasForeignKey(t => t.AssignedToId)
             .OnDelete(DeleteBehavior.Restrict);
+
+
+        modelBuilder.Entity<TicketComment>(entity =>
+        {
+            entity.HasKey(tc => tc.Id);
+
+            entity.Property(tc => tc.Content)
+                .IsRequired()
+                .HasMaxLength(2000);
+
+            entity.Property(tc => tc.CreatedAt)
+                .IsRequired();
+
+            entity.HasOne(tc => tc.Ticket)
+                .WithMany(t => t.Comments)
+                .HasForeignKey(tc => tc.TicketId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasOne(tc => tc.User)
+                .WithMany(u => u.TicketComments)
+                .HasForeignKey(tc => tc.UserId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
     }
 
 }

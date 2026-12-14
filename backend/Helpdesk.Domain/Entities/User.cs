@@ -14,4 +14,6 @@ public class User
     public int RoleId { get; set; }
 
     public Role Role { get; set; } = null!;
+
+    public ICollection<TicketComment> TicketComments { get; set; } = new List<TicketComment>();
 }
