@@ -156,6 +156,37 @@ namespace Helpdesk.Infrastructure.Data.Migrations
                     b.ToTable("Tickets");
                 });
 
+            modelBuilder.Entity("Helpdesk.Domain.Entities.TicketComment", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Content")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("TicketId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TicketId");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("TicketComments");
+                });
+
             modelBuilder.Entity("Helpdesk.Domain.Entities.User", b =>
                 {
                     b.Property<int>("Id")
@@ -217,6 +248,25 @@ namespace Helpdesk.Infrastructure.Data.Migrations
                     b.Navigation("CreatedBy");
                 });
 
+            modelBuilder.Entity("Helpdesk.Domain.Entities.TicketComment", b =>
+                {
+                    b.HasOne("Helpdesk.Domain.Entities.Ticket", "Ticket")
+                        .WithMany("Comments")
+                        .HasForeignKey("TicketId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Helpdesk.Domain.Entities.User", "User")
+                        .WithMany("TicketComments")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Ticket");
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("Helpdesk.Domain.Entities.User", b =>
                 {
                     b.HasOne("Helpdesk.Domain.Entities.Role", "Role")
@@ -231,6 +281,16 @@ namespace Helpdesk.Infrastructure.Data.Migrations
             modelBuilder.Entity("Helpdesk.Domain.Entities.Category", b =>
                 {
                     b.Navigation("Tickets");
+                });
+
+            modelBuilder.Entity("Helpdesk.Domain.Entities.Ticket", b =>
+                {
+                    b.Navigation("Comments");
+                });
+
+            modelBuilder.Entity("Helpdesk.Domain.Entities.User", b =>
+                {
+                    b.Navigation("TicketComments");
                 });
 #pragma warning restore 612, 618
         }
