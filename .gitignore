@@ -26,3 +26,6 @@
 .DS_Store
 Thumbs.db
 
+# Uploaded ticket attachments (runtime files)
+backend/Helpdesk.API/App_Data/Attachments/*
+!backend/Helpdesk.API/App_Data/Attachments/.gitkeep

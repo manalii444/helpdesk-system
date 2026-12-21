@@ -33,4 +33,6 @@ public class Ticket
     public DateTime? UpdatedAt { get; set; }
 
     public ICollection<TicketComment> Comments { get; set; } = new List<TicketComment>();
+
+    public ICollection<TicketAttachment> Attachments { get; set; } = new List<TicketAttachment>();
 }
