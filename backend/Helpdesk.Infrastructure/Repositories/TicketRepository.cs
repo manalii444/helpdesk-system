@@ -63,4 +63,26 @@ public class TicketRepository : ITicketRepository
         _context.Tickets.Update(ticket);
         await _context.SaveChangesAsync();
     }
+
+    public async Task<T> ExecuteInTransactionAsync<T>(
+        Func<Task<T>> operation)
+    {
+        await using var transaction =
+            await _context.Database.BeginTransactionAsync();
+
+        try
+        {
+            var result = await operation();
+
+            await transaction.CommitAsync();
+
+            return result;
+        }
+        catch
+        {
+            await transaction.RollbackAsync();
+            throw;
+        }
+    }
+
 }

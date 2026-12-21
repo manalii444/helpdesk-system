@@ -125,11 +125,23 @@ public class TicketsController : ControllerBase
         return Ok(tickets);
     }
 
+
     [HttpPut("{id:int}")]
     [Authorize(Roles = "Manager,Admin")]
     public async Task<IActionResult> Update(int id, UpdateTicketDto request)
     {
-        var ticket = await _ticketService.UpdateAsync(id, request);
+        var userIdValue = User.FindFirstValue(
+            ClaimTypes.NameIdentifier);
+
+        if (!int.TryParse(userIdValue, out var userId))
+        {
+            return Unauthorized();
+        }
+
+        var ticket = await _ticketService.UpdateAsync(
+            id,
+            request,
+            userId);
 
         if (ticket == null)
         {
@@ -138,6 +150,7 @@ public class TicketsController : ControllerBase
 
         return Ok(ticket);
     }
+
 
     [HttpPatch("{id:int}/status")]
     [Authorize(Roles = "Agent,Manager,Admin")]

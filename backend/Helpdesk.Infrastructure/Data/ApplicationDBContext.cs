@@ -23,6 +23,8 @@ public class ApplicationDbContext : DbContext
 
     public DbSet<TicketAttachment> TicketAttachments { get; set; }
 
+    public DbSet<TicketHistory> TicketHistories { get; set; }
+
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -206,6 +208,35 @@ public class ApplicationDbContext : DbContext
                 .HasForeignKey(ta => ta.UploadedById)
                 .OnDelete(DeleteBehavior.Restrict);
         });
+
+        modelBuilder.Entity<TicketHistory>(entity =>
+        {
+            entity.HasKey(th => th.Id);
+
+            entity.Property(th => th.Action)
+                .IsRequired()
+                .HasMaxLength(50);
+
+            entity.Property(th => th.OldValue)
+                .HasMaxLength(1000);
+
+            entity.Property(th => th.NewValue)
+                .HasMaxLength(1000);
+
+            entity.Property(th => th.ChangedAt)
+                .IsRequired();
+
+            entity.HasOne(th => th.Ticket)
+                .WithMany(t => t.Histories)
+                .HasForeignKey(th => th.TicketId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasOne(th => th.ChangedBy)
+                .WithMany(u => u.TicketHistories)
+                .HasForeignKey(th => th.ChangedById)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
 
     }
 

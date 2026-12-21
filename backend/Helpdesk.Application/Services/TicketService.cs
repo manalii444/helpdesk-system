@@ -10,15 +10,18 @@ public class TicketService : ITicketService
     private readonly ITicketRepository _ticketRepository;
     private readonly ICategoryRepository _categoryRepository;
     private readonly IUserRepository _userRepository;
+    private readonly ITicketHistoryRepository _ticketHistoryRepository;
 
     public TicketService(
     ITicketRepository ticketRepository,
     ICategoryRepository categoryRepository,
-    IUserRepository userRepository)
+    IUserRepository userRepository,
+    ITicketHistoryRepository ticketHistoryRepository)
     {
         _ticketRepository = ticketRepository;
         _categoryRepository = categoryRepository;
         _userRepository = userRepository;
+        _ticketHistoryRepository = ticketHistoryRepository;
     }
 
     public async Task<TicketResponseDto> CreateAsync( CreateTicketDto request, int createdById)
@@ -55,7 +58,24 @@ public class TicketService : ITicketService
             CreatedById = createdById
         };
 
-        await _ticketRepository.CreateAsync(ticket);
+        await _ticketRepository.ExecuteInTransactionAsync(async () =>
+        {
+            await _ticketRepository.CreateAsync(ticket);
+
+            var history = new TicketHistory
+            {
+                TicketId = ticket.Id,
+                ChangedById = createdById,
+                Action = "Created",
+                OldValue = null,
+                NewValue = $"Ticket {ticket.TicketNumber} was created.",
+                ChangedAt = DateTime.UtcNow
+            };
+
+            await _ticketHistoryRepository.CreateAsync(history);
+
+            return true;
+        });
 
         // Retrieve the saved ticket with related information.
         var createdTicket = await _ticketRepository
@@ -179,7 +199,7 @@ public class TicketService : ITicketService
         }).ToList();
     }
 
-    public async Task<TicketResponseDto?> UpdateAsync(int id, UpdateTicketDto request)
+    public async Task<TicketResponseDto?> UpdateAsync(int id, UpdateTicketDto request, int userId)
     {
         var ticket = await _ticketRepository.GetByIdAsync(id);
 
@@ -187,6 +207,14 @@ public class TicketService : ITicketService
         {
             return null;
         }
+
+        var oldTitle = ticket.Title;
+        var oldDescription = ticket.Description;
+        var oldCategory = ticket.Category.Name;
+        var oldPriority = ticket.Priority.ToString();
+        var oldStatus = ticket.Status.ToString();
+        var oldAssignedTo = ticket.AssignedTo?.FullName;
+        var oldAssignedToId = ticket.AssignedToId;
 
         var category = await _categoryRepository.GetByIdAsync(
             request.CategoryId);
@@ -207,6 +235,7 @@ public class TicketService : ITicketService
         }
 
         User? assignedAgent = null;
+        var newAssignedTo = (string?)null;
 
         if (request.AssignedToId.HasValue)
         {
@@ -223,6 +252,52 @@ public class TicketService : ITicketService
                 throw new ArgumentException(
                     "Tickets can only be assigned to users with the Agent role.");
             }
+
+            newAssignedTo = assignedAgent.FullName;
+        }
+
+        var historyEntries = new List<TicketHistory>();
+
+        void AddHistory(string action, string? oldValue, string? newValue)
+        {
+            historyEntries.Add(new TicketHistory
+            {
+                TicketId = ticket.Id,
+                ChangedById = userId,
+                Action = action,
+                OldValue = oldValue,
+                NewValue = newValue,
+                ChangedAt = DateTime.UtcNow
+            });
+        }
+
+        if (oldTitle != request.Title)
+            AddHistory("TitleChanged", oldTitle, request.Title);
+
+        if (oldDescription != request.Description)
+            AddHistory("DescriptionChanged", oldDescription, request.Description);
+
+        if (oldCategory != category.Name)
+            AddHistory("CategoryChanged", oldCategory, category.Name);
+
+        if (oldPriority != priority.ToString())
+            AddHistory("PriorityChanged", oldPriority, priority.ToString());
+
+        if (oldStatus != status.ToString())
+            AddHistory("StatusChanged", oldStatus, status.ToString());
+
+        if (oldAssignedToId != request.AssignedToId)
+        {
+            string action;
+
+            if (oldAssignedToId == null)
+                action = "Assigned";
+            else if (request.AssignedToId == null)
+                action = "Unassigned";
+            else
+                action = "Reassigned";
+
+            AddHistory(action, oldAssignedTo, newAssignedTo);
         }
 
         ticket.Title = request.Title;
@@ -235,7 +310,17 @@ public class TicketService : ITicketService
         ticket.AssignedTo = assignedAgent;
         ticket.UpdatedAt = DateTime.UtcNow;
 
-        await _ticketRepository.UpdateAsync(ticket);
+        await _ticketRepository.ExecuteInTransactionAsync(async () =>
+        {
+            await _ticketRepository.UpdateAsync(ticket);
+
+            foreach (var history in historyEntries)
+            {
+                await _ticketHistoryRepository.CreateAsync(history);
+            }
+
+            return true;
+        });
 
         var updatedTicket = await _ticketRepository.GetByIdAsync(id);
 
@@ -271,6 +356,8 @@ public class TicketService : ITicketService
             return null;
         }
 
+        var oldStatus = ticket.Status.ToString();
+
         // Ensure Agent can update only assigned tickets.
         if (isAgent && ticket.AssignedToId != userId)
         {
@@ -288,11 +375,29 @@ public class TicketService : ITicketService
             throw new ArgumentException("Invalid ticket status.");
         }
 
-        // Update only the status.
-        ticket.Status = status;
-        ticket.UpdatedAt = DateTime.UtcNow;
+        if (oldStatus != status.ToString())
+        {
+            var history = new TicketHistory
+            {
+                TicketId = ticket.Id,
+                ChangedById = userId,
+                Action = "StatusChanged",
+                OldValue = oldStatus,
+                NewValue = status.ToString(),
+                ChangedAt = DateTime.UtcNow
+            };
 
-        await _ticketRepository.UpdateAsync(ticket);
+            await _ticketRepository.ExecuteInTransactionAsync(async () =>
+            {
+                ticket.Status = status;
+                ticket.UpdatedAt = DateTime.UtcNow;
+
+                await _ticketRepository.UpdateAsync(ticket);
+                await _ticketHistoryRepository.CreateAsync(history);
+
+                return true;
+            });
+        }
 
         var updatedTicket = await _ticketRepository.GetByIdAsync(id);
 

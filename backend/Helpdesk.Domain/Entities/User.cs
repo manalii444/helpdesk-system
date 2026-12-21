@@ -16,4 +16,6 @@ public class User
     public Role Role { get; set; } = null!;
 
     public ICollection<TicketComment> TicketComments { get; set; } = new List<TicketComment>();
+
+    public ICollection<TicketHistory> TicketHistories { get; set; } = new List<TicketHistory>();
 }

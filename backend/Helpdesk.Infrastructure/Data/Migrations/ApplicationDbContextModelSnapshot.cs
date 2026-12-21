@@ -236,6 +236,45 @@ namespace Helpdesk.Infrastructure.Data.Migrations
                     b.ToTable("TicketComments");
                 });
 
+            modelBuilder.Entity("Helpdesk.Domain.Entities.TicketHistory", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Action")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<DateTime>("ChangedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("ChangedById")
+                        .HasColumnType("int");
+
+                    b.Property<string>("NewValue")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("OldValue")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<int>("TicketId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ChangedById");
+
+                    b.HasIndex("TicketId");
+
+                    b.ToTable("TicketHistories");
+                });
+
             modelBuilder.Entity("Helpdesk.Domain.Entities.User", b =>
                 {
                     b.Property<int>("Id")
@@ -335,6 +374,25 @@ namespace Helpdesk.Infrastructure.Data.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("Helpdesk.Domain.Entities.TicketHistory", b =>
+                {
+                    b.HasOne("Helpdesk.Domain.Entities.User", "ChangedBy")
+                        .WithMany("TicketHistories")
+                        .HasForeignKey("ChangedById")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Helpdesk.Domain.Entities.Ticket", "Ticket")
+                        .WithMany("Histories")
+                        .HasForeignKey("TicketId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("ChangedBy");
+
+                    b.Navigation("Ticket");
+                });
+
             modelBuilder.Entity("Helpdesk.Domain.Entities.User", b =>
                 {
                     b.HasOne("Helpdesk.Domain.Entities.Role", "Role")
@@ -356,11 +414,15 @@ namespace Helpdesk.Infrastructure.Data.Migrations
                     b.Navigation("Attachments");
 
                     b.Navigation("Comments");
+
+                    b.Navigation("Histories");
                 });
 
             modelBuilder.Entity("Helpdesk.Domain.Entities.User", b =>
                 {
                     b.Navigation("TicketComments");
+
+                    b.Navigation("TicketHistories");
                 });
 #pragma warning restore 612, 618
         }
