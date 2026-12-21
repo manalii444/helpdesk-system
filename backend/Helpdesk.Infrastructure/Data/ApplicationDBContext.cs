@@ -21,6 +21,8 @@ public class ApplicationDbContext : DbContext
 
     public DbSet<TicketComment> TicketComments { get; set; }
 
+    public DbSet<TicketAttachment> TicketAttachments { get; set; }
+
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -165,6 +167,43 @@ public class ApplicationDbContext : DbContext
             entity.HasOne(tc => tc.User)
                 .WithMany(u => u.TicketComments)
                 .HasForeignKey(tc => tc.UserId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<TicketAttachment>(entity =>
+        {
+            entity.HasKey(ta => ta.Id);
+
+            entity.Property(ta => ta.FileName)
+                .IsRequired()
+                .HasMaxLength(255);
+
+            entity.Property(ta => ta.StoredFileName)
+                .IsRequired()
+                .HasMaxLength(255);
+
+            entity.Property(ta => ta.FilePath)
+                .IsRequired()
+                .HasMaxLength(500);
+
+            entity.Property(ta => ta.ContentType)
+                .IsRequired()
+                .HasMaxLength(100);
+
+            entity.Property(ta => ta.FileSize)
+                .IsRequired();
+
+            entity.Property(ta => ta.UploadedAt)
+                .IsRequired();
+
+            entity.HasOne(ta => ta.Ticket)
+                .WithMany(t => t.Attachments)
+                .HasForeignKey(ta => ta.TicketId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasOne(ta => ta.UploadedBy)
+                .WithMany()
+                .HasForeignKey(ta => ta.UploadedById)
                 .OnDelete(DeleteBehavior.Restrict);
         });
 
