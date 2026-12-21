@@ -35,4 +35,6 @@ public class Ticket
     public ICollection<TicketComment> Comments { get; set; } = new List<TicketComment>();
 
     public ICollection<TicketAttachment> Attachments { get; set; } = new List<TicketAttachment>();
+
+    public ICollection<TicketHistory> Histories { get; set; } = new List<TicketHistory>();
 }

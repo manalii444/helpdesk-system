@@ -14,7 +14,7 @@ public interface ITicketService
 
     Task<IEnumerable<TicketResponseDto>> GetByAssignedToIdAsync(int userId);
 
-    Task<TicketResponseDto?> UpdateAsync(int id, UpdateTicketDto request);
+    Task<TicketResponseDto?> UpdateAsync(int id, UpdateTicketDto request, int userId);
 
     Task<TicketResponseDto?> UpdateStatusAsync(int id, UpdateTicketStatusDto request, int userId, bool isAgent);
 }
