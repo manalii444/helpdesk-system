@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using Helpdesk.Application.DTOs.Tickets;
 using Microsoft.AspNetCore.Authorization;
 using System.Security.Claims;
+using FluentValidation;
 
 namespace Helpdesk.API.Controllers;
 
@@ -11,10 +12,12 @@ namespace Helpdesk.API.Controllers;
 public class TicketsController : ControllerBase
 {
     private readonly ITicketService _ticketService;
+    private readonly IValidator<TicketSearchDto> _searchValidator;
 
-    public TicketsController(ITicketService ticketService)
+    public TicketsController(ITicketService ticketService, IValidator<TicketSearchDto> searchValidator)
     {
         _ticketService = ticketService;
+        _searchValidator = searchValidator;
     }
 
     [HttpPost]
@@ -80,6 +83,45 @@ public class TicketsController : ControllerBase
         }
 
         return Ok(ticket);
+    }
+
+    [HttpGet("search")]
+    [Authorize(Roles = "Customer,Agent,Manager,Admin")]
+    public async Task<IActionResult> Search([FromQuery] TicketSearchDto request)
+    {
+        var validationResult = await _searchValidator.ValidateAsync(request);
+
+        if (!validationResult.IsValid)
+        {
+            return BadRequest(validationResult.Errors.Select(e => new
+            {
+                Property = e.PropertyName,
+                Error = e.ErrorMessage
+            }));
+        }
+
+        int? createdById = null;
+        int? assignedToId = null;
+
+        if (User.IsInRole("Customer") || User.IsInRole("Agent"))
+        {
+            var userIdValue = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+            if (!int.TryParse(userIdValue, out var userId))
+                return Unauthorized();
+
+            if (User.IsInRole("Customer"))
+                createdById = userId;
+            else
+                assignedToId = userId;
+        }
+
+        var result = await _ticketService.SearchAsync(
+            request,
+            createdById,
+            assignedToId);
+
+        return Ok(result);
     }
 
     [HttpGet("my")]
