@@ -2,6 +2,7 @@ using Helpdesk.Application.Interfaces;
 using Helpdesk.Domain.Entities;
 using Helpdesk.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
+using Helpdesk.Domain.Enums;
 
 namespace Helpdesk.Infrastructure.Repositories;
 
@@ -50,6 +51,73 @@ public class TicketRepository : ITicketRepository
             .Include(t => t.AssignedTo)
             .Where(t => t.AssignedToId == userId)
             .ToListAsync();
+    }
+
+    public async Task<(List<Ticket> Tickets, int TotalCount)> SearchAsync(string? searchTerm, string? status, string? priority, int? categoryId,
+        DateTime? createdFrom, DateTime? createdTo, int pageNumber, int pageSize, int? createdById = null, int? assignedToId = null)
+    {
+        var query = _context.Tickets
+            .Include(t => t.Category)
+            .Include(t => t.CreatedBy)
+            .Include(t => t.AssignedTo)
+            .AsQueryable();
+
+        if (createdById.HasValue)
+        {
+            query = query.Where(t => t.CreatedById == createdById.Value);
+        }
+
+        if (assignedToId.HasValue)
+        {
+            query = query.Where(t => t.AssignedToId == assignedToId.Value);
+        }
+
+        if (!string.IsNullOrWhiteSpace(searchTerm))
+        {
+            var term = searchTerm.Trim();
+
+            query = query.Where(t =>
+                t.TicketNumber.Contains(term) ||
+                t.Title.Contains(term) ||
+                t.Description.Contains(term));
+        }
+
+        if (!string.IsNullOrWhiteSpace(status))
+        {
+            var parsedStatus = Enum.Parse<TicketStatus>(status, true);
+            query = query.Where(t => t.Status == parsedStatus);
+        }
+
+        if (!string.IsNullOrWhiteSpace(priority))
+        {
+            var parsedPriority = Enum.Parse<TicketPriority>(priority, true);
+            query = query.Where(t => t.Priority == parsedPriority);
+        }
+
+        if (categoryId.HasValue)
+        {
+            query = query.Where(t => t.CategoryId == categoryId.Value);
+        }
+
+        if (createdFrom.HasValue)
+        {
+            query = query.Where(t => t.CreatedAt >= createdFrom.Value);
+        }
+
+        if (createdTo.HasValue)
+        {
+            query = query.Where(t => t.CreatedAt <= createdTo.Value);
+        }
+
+        var totalCount = await query.CountAsync();
+
+        var tickets = await query
+            .OrderByDescending(t => t.CreatedAt)
+            .Skip((pageNumber - 1) * pageSize)
+            .Take(pageSize)
+            .ToListAsync();
+
+        return (tickets, totalCount);
     }
 
     public async Task CreateAsync(Ticket ticket)

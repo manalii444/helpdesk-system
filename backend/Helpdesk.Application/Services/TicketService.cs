@@ -199,6 +199,48 @@ public class TicketService : ITicketService
         }).ToList();
     }
 
+    public async Task<PaginatedTicketResponseDto> SearchAsync(TicketSearchDto request, int? createdById = null, int? assignedToId = null)
+    {
+        var (tickets, totalCount) = await _ticketRepository.SearchAsync(
+            request.SearchTerm,
+            request.Status,
+            request.Priority,
+            request.CategoryId,
+            request.CreatedFrom,
+            request.CreatedTo,
+            request.PageNumber,
+            request.PageSize,
+            createdById,
+            assignedToId);
+
+        var ticketDtos = tickets.Select(ticket => new TicketResponseDto
+        {
+            Id = ticket.Id,
+            CreatedById = ticket.CreatedById,
+            AssignedToId = ticket.AssignedToId,
+            TicketNumber = ticket.TicketNumber,
+            Title = ticket.Title,
+            Description = ticket.Description,
+            Category = ticket.Category.Name,
+            Priority = ticket.Priority.ToString(),
+            Status = ticket.Status.ToString(),
+            CreatedBy = ticket.CreatedBy.FullName,
+            AssignedTo = ticket.AssignedTo?.FullName,
+            CreatedAt = ticket.CreatedAt,
+            UpdatedAt = ticket.UpdatedAt
+        }).ToList();
+
+        return new PaginatedTicketResponseDto
+        {
+            Tickets = ticketDtos,
+            PageNumber = request.PageNumber,
+            PageSize = request.PageSize,
+            TotalCount = totalCount,
+            TotalPages = (int)Math.Ceiling(
+                (double)totalCount / request.PageSize)
+        };
+    }
+
     public async Task<TicketResponseDto?> UpdateAsync(int id, UpdateTicketDto request, int userId)
     {
         var ticket = await _ticketRepository.GetByIdAsync(id);
