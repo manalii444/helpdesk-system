@@ -1,0 +1,57 @@
+
+<div class="login-container">
+  <div class="login-card">
+
+    <div class="login-header">
+      <h1>Welcome Back</h1>
+      <p>Sign in to your Helpdesk account</p>
+    </div>
+
+    <form [formGroup]="loginForm" (ngSubmit)="onSubmit()">
+      <div class="form-group">
+        <label for="email">Email Address</label>
+        <input type="email"
+               id="email"
+               formControlName="email"
+               placeholder="Enter your email" />
+        @if (loginForm.get('email')?.touched && loginForm.get('email')?.hasError('required')) {
+        <small class="error-message">Email is required.</small>
+        }
+
+        @if (loginForm.get('email')?.touched && loginForm.get('email')?.hasError('email')) {
+        <small class="error-message">Enter a valid email address.</small>
+        }
+      </div>
+
+      <div class="form-group">
+        <label for="password">Password</label>
+        <input type="password"
+               id="password"
+               formControlName="password"
+               placeholder="Enter your password" />
+        @if (loginForm.get('password')?.touched && loginForm.get('password')?.hasError('required')) {
+        <small class="error-message">Password is required.</small>
+        }
+      </div>
+
+      <button type="submit"
+              class="login-button"
+              [disabled]="isSubmitting">
+        {{ isSubmitting ? 'Logging in...' : 'Login' }}
+      </button>
+    </form>
+    @if (successMessage) {
+    <p class="success-message">{{ successMessage }}</p>
+    }
+
+    @if (errorMessage) {
+    <p class="error-message">{{ errorMessage }}</p>
+    }
+
+    <p class="register-link">
+      Don't have an account?
+      <a routerLink="/register">Register here</a>
+    </p>
+
+  </div>
+</div>
